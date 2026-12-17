@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#003366">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>TACO IPD - Material Locater</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f0f4f8; margin: 0; padding: 15px; display: flex; justify-content: center; }
+    .card { background: #ffffff; border-radius: 14px; padding: 20px; width: 100%; max-width: 480px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+    .header { text-align: center; border-bottom: 2px solid #003366; padding-bottom: 12px; margin-bottom: 15px; }
+    .header h2 { margin: 0; color: #003366; font-size: 20px; letter-spacing: 0.3px; }
+    .header p { margin: 4px 0 0; color: #546e7a; font-size: 12.5px; font-weight: 600; }
+
+    #installBanner { display: none; background: linear-gradient(135deg, #003366 0%, #1565c0 100%); color: #ffffff; border-radius: 10px; padding: 12px; margin-bottom: 14px; text-align: center; }
+    #installBanner p { margin: 0 0 8px 0; font-size: 12.5px; font-weight: 600; }
+    .btn-install { background: #ffca28; color: #0f172a; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer; width: 100%; }
+    .btn-install:active { background: #ffb300; }
+    #iosTip { display: none; background: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; border-radius: 8px; padding: 9px 12px; font-size: 12px; font-weight: 600; margin-bottom: 12px; text-align: center; }
+
+    .input-group { display: flex; gap: 6px; margin-bottom: 8px; }
+    .input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+    .input-wrap input[type="text"] { width: 100%; padding: 11px 34px 11px 12px; border: 2px solid #cfd8dc; border-radius: 8px; font-size: 14.5px; outline: none; }
+    .input-wrap input[type="text"]:focus { border-color: #003366; }
+    .btn-clear { position: absolute; right: 8px; background: #e2e8f0; color: #475569; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; cursor: pointer; display: none; align-items: center; justify-content: center; }
+
+    .btn-search { background: #003366; color: #fff; border: none; border-radius: 8px; padding: 0 18px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-search:active { background: #002244; }
+    .hint { font-size: 11px; color: #78909c; margin-bottom: 10px; }
+
+    #recentBox { display: none; margin-bottom: 12px; }
+    .recent-lbl { font-size: 11px; color: #607d8b; font-weight: 600; margin-bottom: 5px; }
+    .recent-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .recent-chip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 14px; cursor: pointer; }
+
+    #loader { display: none; text-align: center; color: #546e7a; margin: 15px 0; font-size: 14px; font-weight: 600; }
+    #result { display: none; margin-top: 15px; border-radius: 10px; overflow: hidden; border: 1px solid #e0e0e0; }
+
+    .alert-banner { padding: 9px 12px; font-weight: 800; font-size: 12.5px; text-align: center; text-transform: uppercase; letter-spacing: 0.6px; }
+    .alert-black { background: #212121; color: #ffffff; }
+    .alert-red { background: #d32f2f; color: #ffffff; }
+    .alert-yellow { background: #fbc02d; color: #212121; }
+    .alert-green { background: #2e7d32; color: #ffffff; }
+    .alert-blue { background: #1976d2; color: #ffffff; }
+    .alert-default { background: #64748b; color: #ffffff; }
+
+    .loc-banner { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 6px solid #2e7d32; padding: 14px 15px; }
+    .loc-label { font-size: 11px; color: #1b5e20; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+    .loc-value { font-size: 25px; font-weight: 800; color: #1b5e20; margin-top: 3px; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 15px 0; background: #fafafa; }
+    .info-badge { background: #e3f2fd; color: #0d47a1; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 12px; border: 1px solid #bbdefb; }
+
+    .details { padding: 10px 15px 14px; background: #fafafa; font-size: 13px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e0e0e0; gap: 10px; }
+    .row:last-child { border-bottom: none; }
+    .row .lbl { color: #607d8b; white-space: nowrap; }
+    .row .val { font-weight: 600; color: #263238; text-align: right; word-break: break-word; }
+
+    .copy-btn { background: #eceff1; border: 1px solid #cfd8dc; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; margin-left: 6px; color: #37474f; font-weight: bold; }
+    .pair-box { margin-top: 12px; background: #fff8e1; border: 1px solid #ffe082; border-left: 5px solid #ff8f00; border-radius: 8px; padding: 10px 12px; }
+    .pair-title { font-weight: bold; color: #e65100; font-size: 12.5px; }
+    .pair-desc { font-size: 11px; color: #6d4c41; margin: 3px 0 8px 0; }
+    .pair-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pair-chip { background: #ffffff; border: 1px solid #ffb300; color: #bf360c; font-weight: bold; font-size: 11.5px; padding: 5px 9px; border-radius: 14px; cursor: pointer; }
+
+    .btn-report { width: 100%; margin-top: 14px; background: #fff3e0; color: #d84315; border: 1.5px solid #ffab91; border-radius: 8px; padding: 10px; font-weight: bold; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    #reportModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 999; justify-content: center; align-items: center; padding: 15px; }
+    .modal-box { background: #ffffff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+    .modal-title { font-size: 16px; font-weight: bold; color: #c62828; margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: #666; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .issue-opt { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; font-size: 13px; cursor: pointer; padding: 7px 8px; border-radius: 6px; border: 1px solid #eceff1; }
+    .issue-opt input { margin-top: 3px; }
+    .modal-label { font-size: 12px; font-weight: bold; color: #444; margin-top: 12px; margin-bottom: 4px; display: block; }
+    .modal-input { width: 100%; padding: 8px 10px; border: 1.5px solid #ccc; border-radius: 6px; font-size: 13px; margin-bottom: 10px; outline: none; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 15px; }
+    .btn-cancel { flex: 1; padding: 10px; background: #e0e0e0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: #333; }
+    .btn-submit-issue { flex: 1.5; padding: 10px; background: #c62828; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: #fff; }
+    .report-success { background: #e8f5e9; border: 1px solid #a5d6a7; color: #2e7d32; padding: 10px; border-radius: 6px; font-size: 13px; font-weight: bold; text-align: center; margin-top: 10px; display: none; }
+
+    .error-box { background: #ffebee; border-left: 6px solid #d32f2f; color: #c62828; padding: 12px; font-size: 14px; border-radius: 6px; display: none; margin-top: 10px; }
+    #multiList { display: none; margin-top: 12px; }
+    .list-title { font-size: 12px; font-weight: bold; color: #555; margin-bottom: 6px; }
+    .item-btn { width: 100%; text-align: left; background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; }
+    .item-code { font-weight: bold; color: #003366; font-size: 13px; }
+    .item-name { font-size: 12px; color: #333; margin-top: 2px; }
+    .item-loc { font-size: 11px; color: #2e7d32; font-weight: bold; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h2>TACO IPD CHAKAN</h2>
+      <p>Store Material Locater &amp; 5S Portal</p>
+    </div>
+
+    <div id="installBanner">
+      <p>Baar-baar QR scan ki zarurat nahi! Phone me App save karein:</p>
+      <button class="btn-install" type="button" onclick="installPwaApp()">📲 Install App</button>
+    </div>
+    <div id="iosTip">📱 iPhone par install karne ke liye Safari me <b>Share &gt; Add to Home Screen</b> tap karein.</div>
+
+    <div class="input-group">
+      <div class="input-wrap">
+        <input type="text" id="sapInput" placeholder="SAP Code, Part Name, or Rack" autofocus oninput="toggleClearBtn()">
+        <button class="btn-clear" id="btnClear" type="button" onclick="clearSearch()">✕</button>
+      </div>
+      <button class="btn-search" type="button" onclick="startSearch()">Search</button>
+    </div>
+
+    <div class="hint">💡 Tip: Type partial SAP code (e.g. 1339), part name, or Rack (e.g. RACK 04)</div>
+
+    <div id="recentBox">
+      <div class="recent-lbl">🕒 Recent Searches:</div>
+      <div class="recent-tags" id="recentTags"></div>
+    </div>
+
+    <div id="loader">⏳ Searching... please wait</div>
+    <div id="errorBox" class="error-box"></div>
+
+    <div id="multiList">
+      <div class="list-title" id="multiTitle">Select Matching Part:</div>
+      <div id="itemsContainer"></div>
+    </div>
+
+    <div id="result">
+      <div id="resAlertBanner" class="alert-banner alert-default">STATUS: NORMAL</div>
+
+      <div class="loc-banner">
+        <div class="loc-label">📍 Storage Location / Rack</div>
+        <div class="loc-value" id="resLocation">-</div>
+      </div>
+
+      <div class="tag-row">
+        <span class="info-badge" id="resProject">🚗 Project: -</span>
+        <span class="info-badge" id="resCategory">📦 Cat: -</span>
+        <span class="info-badge" id="resUom">📏 UOM: -</span>
+      </div>
+
+      <div class="details">
+        <div class="row">
+          <span class="lbl">SAP Code:</span>
+          <span class="val"><span id="resCode">-</span> <button class="copy-btn" id="btnCopy" type="button" onclick="copyCode()">Copy</button></span>
+        </div>
+        <div class="row"><span class="lbl">Part Name:</span><span class="val" id="resName">-</span></div>
+        <div class="row"><span class="lbl">Vendor:</span><span class="val" id="resVendor">-</span></div>
+        <div class="row"><span class="lbl">Follow-up Person:</span><span class="val" id="resFollowup">-</span></div>
+
+        <div id="pairContainer" class="pair-box" style="display: none;">
+          <div class="pair-title">🔗 Mating / Pair Material</div>
+          <div class="pair-desc">Kisi bhi part par tap karke uski rack location dekhein:</div>
+          <div class="pair-tags" id="pairChips"></div>
+        </div>
+
+        <button class="btn-report" type="button" onclick="openReportModal()">
+          ⚑ Report Location / 5S Label Issue
+        </button>
+        <div id="reportSuccessMsg" class="report-success">✅ Report filed! Store 5S team has been notified.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportModal">
+    <div class="modal-box">
+      <div class="modal-title">⚠️ Report Location / 5S Issue</div>
+      <div class="modal-sub" id="modalPartInfo">Part: -</div>
+
+      <label class="issue-opt">
+        <input type="radio" name="issueReason" value="Wrong Location Marked in Sheet" checked>
+        <span><strong>📍 Wrong Location</strong><br><small style="color:#666;">(Part is not at this rack)</small></span>
+      </label>
+      <label class="issue-opt">
+        <input type="radio" name="issueReason" value="Missing / Damaged Bin Label">
+        <span><strong>🏷️ Missing / Damaged Label</strong><br><small style="color:#666;">(Rack or bin label is missing or torn)</small></span>
+      </label>
+      <label class="issue-opt">
+        <input type="radio" name="issueReason" value="Part Damaged / Quality Check Required">
+        <span><strong>⚠️ Part Damaged / Quality Hold</strong><br><small style="color:#666;">(Material is damaged or needs quality check)</small></span>
+      </label>
+      <label class="issue-opt">
+        <input type="radio" name="issueReason" value="Other 5S / Storage Issue">
+        <span><strong>📝 Other 5S Issue</strong><br><small style="color:#666;">(Other rack or storage issue)</small></span>
+      </label>
+
+      <label class="modal-label">Remarks / Correct Rack Location (Optional):</label>
+      <input type="text" id="inpRemarks" class="modal-input" placeholder="e.g. Kept at Rack-2 B12">
+
+      <label class="modal-label">Your Name / Department (Optional):</label>
+      <input type="text" id="inpReporterName" class="modal-input" placeholder="e.g. Raushan Purchase">
+
+      <div class="modal-actions">
+        <button class="btn-cancel" type="button" onclick="closeReportModal()">Cancel</button>
+        <button class="btn-submit-issue" type="button" id="btnSubmitReport" onclick="submitIssue()">📤 Submit Report</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Yahan apna Apps Script Web App (/exec) URL paste karein:
+    const API_URL = 'INSERT_YOUR_WEB_APP_EXEC_URL_HERE';
+
+    let currentActivePart = null;
+    let deferredPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'block';
+    });
+
+    function installPwaApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function() {
+        deferredPrompt = null;
+        document.getElementById('installBanner').style.display = 'none';
+      });
+    }
+
+    window.onload = function() {
+      renderRecentSearches();
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isIos && !isStandalone) {
+        document.getElementById('iosTip').style.display = 'block';
+      }
+    };
+
+    document.getElementById('sapInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') startSearch();
+    });
+
+    function toggleClearBtn() {
+      const val = document.getElementById('sapInput').value;
+      document.getElementById('btnClear').style.display = val.length > 0 ? 'flex' : 'none';
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('sapInput');
+      input.value = '';
+      toggleClearBtn();
+      input.focus();
+    }
+
+    function quickSearch(code) {
+      document.getElementById('sapInput').value = code;
+      toggleClearBtn();
+      startSearch();
+    }
+
+    function saveRecentSearch(code) {
+      if (!code || code === '-') return;
+      let recents = JSON.parse(localStorage.getItem('taco_recent_parts') || '[]');
+      recents = recents.filter(function(c) { return c !== code; });
+      recents.unshift(code);
+      if (recents.length > 4) recents.pop();
+      localStorage.setItem('taco_recent_parts', JSON.stringify(recents));
+      renderRecentSearches();
+    }
+
+    function renderRecentSearches() {
+      const recents = JSON.parse(localStorage.getItem('taco_recent_parts') || '[]');
+      const box = document.getElementById('recentBox');
+      const container = document.getElementById('recentTags');
+      if (recents.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+      container.innerHTML = '';
+      recents.forEach(function(code) {
+        const chip = document.createElement('span');
+        chip.className = 'recent-chip';
+        chip.innerText = code;
+        chip.onclick = function() { quickSearch(code); };
+        container.appendChild(chip);
+      });
+      box.style.display = 'block';
+    }
+
+    function startSearch() {
+      const query = document.getElementById('sapInput').value.trim();
+      const loader = document.getElementById('loader');
+      const result = document.getElementById('result');
+      const multiList = document.getElementById('multiList');
+      const errorBox = document.getElementById('errorBox');
+      document.getElementById('reportSuccessMsg').style.display = 'none';
+
+      if (!query) return;
+
+      loader.style.display = 'block';
+      result.style.display = 'none';
+      multiList.style.display = 'none';
+      errorBox.style.display = 'none';
+
+      const searchUrl = API_URL + '?action=search&q=' + encodeURIComponent(query);
+      fetch(searchUrl)
+        .then(function(res) { return res.json(); })
+        .then(function(response) {
+          loader.style.display = 'none';
+          if (!response.found) {
+            errorBox.innerText = "❌ No parts found matching '" + query + "'!";
+            errorBox.style.display = 'block';
+            return;
+          }
+          if (response.items.length === 1) {
+            displayPartDetails(response.items[0]);
+          } else {
+            showSelectionList(response.items);
+          }
+        })
+        .catch(function(err) {
+          loader.style.display = 'none';
+          errorBox.innerText = 'Error: ' + err.message;
+          errorBox.style.display = 'block';
+        });
+    }
+
+    function showSelectionList(items) {
+      const container = document.getElementById('itemsContainer');
+      const multiTitle = document.getElementById('multiTitle');
+      container.innerHTML = '';
+      multiTitle.innerText = 'Found ' + items.length + ' matching parts (Tap to view):';
+
+      items.forEach(function(item) {
+        const div = document.createElement('div');
+        div.className = 'item-btn';
+        div.innerHTML =
+          "<div class='item-code'>" + item.sapCode + ' (' + item.project + ')</div>' +
+          "<div class='item-name'>" + item.partName + '</div>' +
+          "<div class='item-loc'>📍 Rack: " + item.location + '</div>';
+        div.onclick = function() { displayPartDetails(item); };
+        container.appendChild(div);
+      });
+
+      document.getElementById('multiList').style.display = 'block';
+    }
+
+    function displayPartDetails(data) {
+      currentActivePart = data;
+      saveRecentSearch(data.sapCode);
+
+      const alertBanner = document.getElementById('resAlertBanner');
+      const alertVal = (data.alert || '').toUpperCase();
+      alertBanner.className = 'alert-banner';
+
+      if (alertVal.includes('BLACK')) {
+        alertBanner.classList.add('alert-black');
+        alertBanner.innerText = '🚨 CRITICAL SHORTAGE (BLACK)';
+      } else if (alertVal.includes('RED')) {
+        alertBanner.classList.add('alert-red');
+        alertBanner.innerText = '⚠️ CRITICAL ALERT (RED)';
+      } else if (alertVal.includes('YELLOW')) {
+        alertBanner.classList.add('alert-yellow');
+        alertBanner.innerText = '⚠️ CAUTION (YELLOW)';
+      } else if (alertVal.includes('GREEN')) {
+        alertBanner.classList.add('alert-green');
+        alertBanner.innerText = '✅ NORMAL (GREEN)';
+      } else if (alertVal.includes('BLUE')) {
+        alertBanner.classList.add('alert-blue');
+        alertBanner.innerText = 'ℹ️ SAFE (BLUE)';
+      } else {
+        alertBanner.classList.add('alert-default');
+        alertBanner.innerText = 'STATUS: ' + (alertVal || 'NORMAL');
+      }
+
+      document.getElementById('resLocation').innerText = data.location;
+      document.getElementById('resProject').innerText = '🚗 Project: ' + data.project;
+      document.getElementById('resCategory').innerText = '📦 Cat: ' + data.category;
+      document.getElementById('resUom').innerText = '📏 UOM: ' + data.uom;
+      document.getElementById('resCode').innerText = data.sapCode;
+      document.getElementById('resName').innerText = data.partName;
+      document.getElementById('resVendor').innerText = data.vendor;
+      document.getElementById('resFollowup').innerText = data.followup;
+
+      const pairContainer = document.getElementById('pairContainer');
+      const pairChips = document.getElementById('pairChips');
+      pairChips.innerHTML = '';
+
+      if (data.pairParts && data.pairParts !== '-' && data.pairParts.trim() !== '') {
+        const partsArray = data.pairParts.split(',');
+        partsArray.forEach(function(p) {
+          const pTrim = p.trim();
+          if (pTrim) {
+            const chip = document.createElement('span');
+            chip.className = 'pair-chip';
+            chip.innerText = '🧩 ' + pTrim;
+            const cleanCode = pTrim.split(/[\s(]+/)[0].trim();
+            chip.onclick = function() { quickSearch(cleanCode); };
+            pairChips.appendChild(chip);
+          }
+        });
+        pairContainer.style.display = 'block';
+      } else {
+        pairContainer.style.display = 'none';
+      }
+
+      document.getElementById('multiList').style.display = 'none';
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyCode() {
+      if (!currentActivePart) return;
+      navigator.clipboard.writeText(currentActivePart.sapCode).then(function() {
+        const btn = document.getElementById('btnCopy');
+        btn.innerText = 'Copied!';
+        setTimeout(function() { btn.innerText = 'Copy'; }, 1200);
+      });
+    }
+
+    function openReportModal() {
+      if (!currentActivePart) return;
+      document.getElementById('modalPartInfo').innerText =
+        'Part: ' + currentActivePart.sapCode + ' - ' + currentActivePart.partName + ' (Rack: ' + currentActivePart.location + ')';
+      document.getElementById('inpRemarks').value = '';
+      document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function closeReportModal() {
+      document.getElementById('reportModal').style.display = 'none';
+    }
+
+    function submitIssue() {
+      if (!currentActivePart) return;
+      const btn = document.getElementById('btnSubmitReport');
+      btn.innerText = 'Submitting...';
+      btn.disabled = true;
+
+      const payload = {
+        action: 'reportIssue',
+        sapCode: currentActivePart.sapCode,
+        partName: currentActivePart.partName,
+        location: currentActivePart.location,
+        issueType: document.querySelector('input[name="issueReason"]:checked').value,
+        remarks: document.getElementById('inpRemarks').value.trim(),
+        reportedBy: document.getElementById('inpReporterName').value.trim()
+      };
+
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(function(res) { return res.json(); })
+        .then(function(res) {
+          btn.innerText = '📤 Submit Report';
+          btn.disabled = false;
+          if (!res.success) throw new Error(res.error || 'Failed to save');
+          closeReportModal();
+          const msg = document.getElementById('reportSuccessMsg');
+          msg.style.display = 'block';
+          msg.scrollIntoView({ behavior: 'smooth' });
+        })
+        .catch(function(err) {
+          btn.innerText = '📤 Submit Report';
+          btn.disabled = false;
+          alert('Error reporting issue: ' + err.message);
+        });
+    }
+  </script>
+</body>
+</html>
