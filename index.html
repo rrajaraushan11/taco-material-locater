@@ -13,15 +13,29 @@
     body { background: #f0f4f8; margin: 0; padding: 15px; display: flex; justify-content: center; }
     .card { background: #ffffff; border-radius: 14px; padding: 20px; width: 100%; max-width: 480px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
 
-    .header { text-align: center; border-bottom: 2px solid #003366; padding-bottom: 12px; margin-bottom: 15px; }
+    .header { text-align: center; border-bottom: 2px solid #003366; padding-bottom: 12px; margin-bottom: 12px; }
     .header h2 { margin: 0; color: #003366; font-size: 20px; letter-spacing: 0.3px; }
     .header p { margin: 4px 0 0; color: #546e7a; font-size: 12.5px; font-weight: 600; }
 
-    #installBanner { display: none; background: linear-gradient(135deg, #003366 0%, #1565c0 100%); color: #ffffff; border-radius: 10px; padding: 12px; margin-bottom: 14px; text-align: center; }
+    #installBanner { display: none; background: linear-gradient(135deg, #003366 0%, #1565c0 100%); color: #ffffff; border-radius: 10px; padding: 12px; margin-bottom: 12px; text-align: center; }
     #installBanner p { margin: 0 0 8px 0; font-size: 12.5px; font-weight: 600; }
     .btn-install { background: #ffca28; color: #0f172a; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer; width: 100%; }
     .btn-install:active { background: #ffb300; }
     #iosTip { display: none; background: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; border-radius: 8px; padding: 9px 12px; font-size: 12px; font-weight: 600; margin-bottom: 12px; text-align: center; }
+
+    /* Compact Offline Sync Bar */
+    .sync-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; margin-bottom: 12px; font-size: 11.5px; color: #475569; }
+    .sync-info { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+    .sync-dot.ready { background: #2e7d32; }
+    .sync-dot.syncing { background: #1976d2; animation: pulse 1s infinite; }
+    .sync-dot.offline { background: #f59e0b; }
+    .sync-dot.error { background: #d32f2f; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    #syncStatus { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-sync { background: #e3f2fd; color: #003366; border: 1px solid #bbdefb; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .btn-sync:active { background: #bbdefb; }
+    .btn-sync:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .input-group { display: flex; gap: 6px; margin-bottom: 8px; }
     .input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
@@ -83,11 +97,14 @@
     .btn-submit-issue { flex: 1.5; padding: 10px; background: #c62828; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: #fff; }
     .report-success { background: #e8f5e9; border: 1px solid #a5d6a7; color: #2e7d32; padding: 10px; border-radius: 6px; font-size: 13px; font-weight: bold; text-align: center; margin-top: 10px; display: none; }
 
-    .error-box { background: #ffebee; border-left: 6px solid #d32f2f; color: #c62828; padding: 12px; font-size: 14px; border-radius: 6px; display: none; margin-top: 10px; }
+    .error-box { background: #ffebee; border-left: 6px solid #d32f2f; color: #c62828; padding: 12px; font-size: 13.5px; border-radius: 6px; display: none; margin-top: 10px; }
     #multiList { display: none; margin-top: 12px; }
     .list-title { font-size: 12px; font-weight: bold; color: #555; margin-bottom: 6px; }
     .item-btn { width: 100%; text-align: left; background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; }
+    .item-btn:active { background: #e2e8f0; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .item-code { font-weight: bold; color: #003366; font-size: 13px; }
+    .item-alert-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
     .item-name { font-size: 12px; color: #333; margin-top: 2px; }
     .item-loc { font-size: 11px; color: #2e7d32; font-weight: bold; margin-top: 2px; }
   </style>
@@ -105,9 +122,17 @@
     </div>
     <div id="iosTip">📱 iPhone par install karne ke liye Safari me <b>Share &gt; Add to Home Screen</b> tap karein.</div>
 
+    <div class="sync-bar" id="syncBar">
+      <div class="sync-info">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncStatus">Offline data check ho raha hai...</span>
+      </div>
+      <button class="btn-sync" id="btnSync" type="button" onclick="syncAllData(true)">🔄 Sync</button>
+    </div>
+
     <div class="input-group">
       <div class="input-wrap">
-        <input type="text" id="sapInput" placeholder="SAP Code, Part Name, or Rack" autofocus oninput="toggleClearBtn()">
+        <input type="text" id="sapInput" placeholder="SAP Code, Part Name, or Rack" autofocus oninput="onSearchInput()">
         <button class="btn-clear" id="btnClear" type="button" onclick="clearSearch()">✕</button>
       </div>
       <button class="btn-search" type="button" onclick="startSearch()">Search</button>
@@ -201,8 +226,17 @@
   </div>
 
   <script>
-    // Yahan apna Apps Script Web App (/exec) URL paste karein:
     const API_URL = 'https://script.google.com/macros/s/AKfycbxPtiFMMfcyRRkjQ-InUd6YIp2MwZNK5Pva3cZCNRDEgRnhPrh810tKd5agGEnouJkp/exec';
+    const STORAGE_DATA_KEY = 'taco_locater_parts_v1';
+    const STORAGE_META_KEY = 'taco_locater_meta_v1';
+    const STORAGE_RECENT_KEY = 'taco_recent_parts';
+    const AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
+    const MAX_LIST_RESULTS = 50;
+
+    let cachedParts = [];
+    let cachedMeta = null;
+    let isSyncing = false;
+    let liveSearchTimer = null;
     let currentActivePart = null;
     let deferredPrompt = null;
 
@@ -225,12 +259,29 @@
       });
     }
 
+    window.addEventListener('online', function() {
+      renderSyncBar();
+      if (cachedParts.length === 0 || isDataStale()) {
+        syncAllData(false);
+      }
+    });
+
+    window.addEventListener('offline', function() {
+      renderSyncBar();
+    });
+
     window.onload = function() {
       renderRecentSearches();
+      loadLocalCache();
+
       const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
       if (isIos && !isStandalone) {
         document.getElementById('iosTip').style.display = 'block';
+      }
+
+      if (navigator.onLine && (cachedParts.length === 0 || isDataStale())) {
+        syncAllData(false);
       }
     };
 
@@ -238,36 +289,245 @@
       if (e.key === 'Enter') startSearch();
     });
 
-    function toggleClearBtn() {
+    function valOrDash(v) {
+      if (v === null || v === undefined) return '-';
+      const s = String(v).trim();
+      return s === '' ? '-' : s;
+    }
+
+    function norm(s) {
+      return (s === null || s === undefined ? '' : String(s)).toLowerCase().trim();
+    }
+
+    function normCompact(s) {
+      return norm(s).replace(/\s+/g, '');
+    }
+
+    function formatSyncTime(ms) {
+      if (!ms) return '';
+      try {
+        return new Date(ms).toLocaleString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function isDataStale() {
+      if (!cachedMeta || !cachedMeta.syncedAt) return true;
+      return (Date.now() - cachedMeta.syncedAt) > AUTO_SYNC_INTERVAL_MS;
+    }
+
+    function loadLocalCache() {
+      try {
+        const rawData = localStorage.getItem(STORAGE_DATA_KEY);
+        const rawMeta = localStorage.getItem(STORAGE_META_KEY);
+        if (rawData) {
+          const parsed = JSON.parse(rawData);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            cachedParts = parsed;
+          }
+        }
+        if (rawMeta) {
+          cachedMeta = JSON.parse(rawMeta);
+        }
+      } catch (e) {
+        cachedParts = [];
+        cachedMeta = null;
+      }
+      renderSyncBar();
+    }
+
+    function renderSyncBar(overrideText, dotClass) {
+      const dot = document.getElementById('syncDot');
+      const status = document.getElementById('syncStatus');
+      const btn = document.getElementById('btnSync');
+
+      if (overrideText) {
+        dot.className = 'sync-dot ' + (dotClass || '');
+        status.innerText = overrideText;
+        btn.disabled = isSyncing;
+        btn.innerText = isSyncing ? 'Syncing...' : '🔄 Sync';
+        return;
+      }
+
+      btn.disabled = isSyncing;
+      btn.innerText = isSyncing ? 'Syncing...' : '🔄 Sync';
+
+      if (isSyncing) {
+        dot.className = 'sync-dot syncing';
+        status.innerText = cachedParts.length > 0
+          ? 'Updating offline data...'
+          : 'Material data save ho raha hai...';
+        return;
+      }
+
+      if (cachedParts.length > 0) {
+        const count = cachedParts.length;
+        const timeText = cachedMeta && cachedMeta.syncedAt ? formatSyncTime(cachedMeta.syncedAt) : 'saved';
+        if (!navigator.onLine) {
+          dot.className = 'sync-dot offline';
+          status.innerText = 'Offline • ' + count + ' parts (' + timeText + ')';
+        } else {
+          dot.className = 'sync-dot ready';
+          status.innerText = count + ' parts • Synced: ' + timeText;
+        }
+      } else {
+        if (!navigator.onLine) {
+          dot.className = 'sync-dot error';
+          status.innerText = 'Offline — net on karke Sync dabao';
+        } else {
+          dot.className = 'sync-dot';
+          status.innerText = 'Data not synced yet';
+        }
+      }
+    }
+
+    function parseApiJson(text) {
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Backend se JSON nahi aaya — Apps Script deployment check karein.');
+      }
+    }
+
+    function syncAllData(forceRefresh) {
+      if (isSyncing) return;
+      if (!navigator.onLine) {
+        if (forceRefresh) {
+          renderSyncBar('Internet band hai — Sync ke liye net chalu karein', 'offline');
+          setTimeout(function() { renderSyncBar(); }, 2800);
+        }
+        return;
+      }
+
+      isSyncing = true;
+      renderSyncBar();
+
+      const url = API_URL + '?action=all' + (forceRefresh ? '&refresh=true' : '');
+      fetch(url)
+        .then(function(res) { return res.text(); })
+        .then(parseApiJson)
+        .then(function(res) {
+          isSyncing = false;
+          if (!res || !res.success || !Array.isArray(res.items)) {
+            throw new Error((res && res.error) ? res.error : 'Invalid response from server');
+          }
+
+          cachedParts = res.items;
+          cachedMeta = {
+            updatedAt: res.updatedAt || new Date().toISOString(),
+            syncedAt: Date.now(),
+            count: res.items.length
+          };
+
+          let savedToStorage = true;
+          try {
+            localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(cachedParts));
+            localStorage.setItem(STORAGE_META_KEY, JSON.stringify(cachedMeta));
+          } catch (storageErr) {
+            savedToStorage = false;
+          }
+
+          if (forceRefresh) {
+            const msg = savedToStorage
+              ? '✅ Synced! ' + cachedParts.length + ' parts saved offline'
+              : 'Loaded ' + cachedParts.length + ' parts (storage full)';
+            renderSyncBar(msg, savedToStorage ? 'ready' : 'offline');
+            setTimeout(function() { renderSyncBar(); }, 2800);
+          } else {
+            renderSyncBar();
+          }
+        })
+        .catch(function(err) {
+          isSyncing = false;
+          renderSyncBar('Sync failed: ' + err.message, 'error');
+          setTimeout(function() { renderSyncBar(); }, 3500);
+        });
+    }
+
+    function onSearchInput() {
       const val = document.getElementById('sapInput').value;
       document.getElementById('btnClear').style.display = val.length > 0 ? 'flex' : 'none';
+
+      if (liveSearchTimer) {
+        clearTimeout(liveSearchTimer);
+        liveSearchTimer = null;
+      }
+
+      const query = val.trim();
+      if (!query) {
+        document.getElementById('multiList').style.display = 'none';
+        document.getElementById('errorBox').style.display = 'none';
+        return;
+      }
+
+      // Instant 0-second live suggestions when offline data is ready
+      if (cachedParts.length > 0 && query.length >= 2) {
+        liveSearchTimer = setTimeout(function() {
+          const matches = searchLocal(query);
+          document.getElementById('errorBox').style.display = 'none';
+          document.getElementById('result').style.display = 'none';
+          if (matches.length === 0) {
+            document.getElementById('multiList').style.display = 'none';
+            const errorBox = document.getElementById('errorBox');
+            errorBox.innerText = "❌ No parts found matching '" + query + "' (Tap Sync if newly added).";
+            errorBox.style.display = 'block';
+          } else {
+            showSelectionList(matches, true);
+          }
+        }, 90);
+      }
     }
 
     function clearSearch() {
+      if (liveSearchTimer) {
+        clearTimeout(liveSearchTimer);
+        liveSearchTimer = null;
+      }
       const input = document.getElementById('sapInput');
       input.value = '';
-      toggleClearBtn();
+      document.getElementById('btnClear').style.display = 'none';
+      document.getElementById('multiList').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'none';
       input.focus();
     }
 
     function quickSearch(code) {
       document.getElementById('sapInput').value = code;
-      toggleClearBtn();
+      document.getElementById('btnClear').style.display = code.length > 0 ? 'flex' : 'none';
       startSearch();
     }
 
     function saveRecentSearch(code) {
       if (!code || code === '-') return;
-      let recents = JSON.parse(localStorage.getItem('taco_recent_parts') || '[]');
+      let recents = [];
+      try {
+        recents = JSON.parse(localStorage.getItem(STORAGE_RECENT_KEY) || '[]');
+      } catch (e) {
+        recents = [];
+      }
       recents = recents.filter(function(c) { return c !== code; });
       recents.unshift(code);
       if (recents.length > 4) recents.pop();
-      localStorage.setItem('taco_recent_parts', JSON.stringify(recents));
+      try {
+        localStorage.setItem(STORAGE_RECENT_KEY, JSON.stringify(recents));
+      } catch (e) {}
       renderRecentSearches();
     }
 
     function renderRecentSearches() {
-      const recents = JSON.parse(localStorage.getItem('taco_recent_parts') || '[]');
+      let recents = [];
+      try {
+        recents = JSON.parse(localStorage.getItem(STORAGE_RECENT_KEY) || '[]');
+      } catch (e) {
+        recents = [];
+      }
       const box = document.getElementById('recentBox');
       const container = document.getElementById('recentTags');
       if (recents.length === 0) {
@@ -285,7 +545,60 @@
       box.style.display = 'block';
     }
 
+    function searchLocal(query) {
+      const q = norm(query);
+      const qCompact = normCompact(query);
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const scored = [];
+
+      for (let i = 0; i < cachedParts.length; i++) {
+        const item = cachedParts[i];
+        const sap = norm(item.sapCode);
+        const sapCompact = normCompact(item.sapCode);
+        const name = norm(item.partName);
+        const loc = norm(item.location);
+        const locCompact = normCompact(item.location);
+        const project = norm(item.project);
+        const vendor = norm(item.vendor);
+        const category = norm(item.category);
+        const followup = norm(item.followup);
+
+        const haystack = sap + ' ' + name + ' ' + loc + ' ' + project + ' ' + vendor + ' ' + category + ' ' + followup;
+
+        const allTokensMatch = tokens.every(function(tok) {
+          return haystack.indexOf(tok) !== -1;
+        });
+        const compactMatch = qCompact.length > 0 && (
+          sapCompact.indexOf(qCompact) !== -1 ||
+          locCompact.indexOf(qCompact) !== -1
+        );
+
+        if (!allTokensMatch && !compactMatch) continue;
+
+        let score = 5;
+        if (sap === q || sapCompact === qCompact) score = 0;
+        else if (sap.indexOf(q) === 0 || sapCompact.indexOf(qCompact) === 0) score = 1;
+        else if (sap.indexOf(q) !== -1 || sapCompact.indexOf(qCompact) !== -1) score = 2;
+        else if (loc.indexOf(q) !== -1 || locCompact.indexOf(qCompact) !== -1) score = 3;
+        else if (name.indexOf(q) !== -1) score = 4;
+
+        scored.push({ score: score, item: item });
+      }
+
+      scored.sort(function(a, b) {
+        if (a.score !== b.score) return a.score - b.score;
+        return String(a.item.sapCode || '').localeCompare(String(b.item.sapCode || ''));
+      });
+
+      return scored.map(function(entry) { return entry.item; });
+    }
+
     function startSearch() {
+      if (liveSearchTimer) {
+        clearTimeout(liveSearchTimer);
+        liveSearchTimer = null;
+      }
+
       const query = document.getElementById('sapInput').value.trim();
       const loader = document.getElementById('loader');
       const result = document.getElementById('result');
@@ -295,14 +608,38 @@
 
       if (!query) return;
 
-      loader.style.display = 'block';
       result.style.display = 'none';
       multiList.style.display = 'none';
       errorBox.style.display = 'none';
 
+      // Fast path: 0-second local offline search
+      if (cachedParts.length > 0) {
+        const matches = searchLocal(query);
+        if (matches.length === 0) {
+          errorBox.innerText = "❌ No parts found matching '" + query + "'! (Naya part ho toh upar Sync button dabayein.)";
+          errorBox.style.display = 'block';
+          return;
+        }
+        if (matches.length === 1) {
+          displayPartDetails(matches[0]);
+        } else {
+          showSelectionList(matches, false);
+        }
+        return;
+      }
+
+      // Fallback when local data isn't synced yet
+      if (!navigator.onLine) {
+        errorBox.innerText = '⚠️ Offline mode: Abhi material data save nahi hua hai. Ek baar internet on karke Sync tap karein.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      loader.style.display = 'block';
       const searchUrl = API_URL + '?action=search&q=' + encodeURIComponent(query);
       fetch(searchUrl)
-        .then(function(res) { return res.json(); })
+        .then(function(res) { return res.text(); })
+        .then(parseApiJson)
         .then(function(response) {
           loader.style.display = 'none';
           if (!response.found) {
@@ -313,8 +650,9 @@
           if (response.items.length === 1) {
             displayPartDetails(response.items[0]);
           } else {
-            showSelectionList(response.items);
+            showSelectionList(response.items, false);
           }
+          if (cachedParts.length === 0) syncAllData(false);
         })
         .catch(function(err) {
           loader.style.display = 'none';
@@ -323,47 +661,89 @@
         });
     }
 
-    function showSelectionList(items) {
+    function getAlertDotColor(alertVal) {
+      const a = norm(alertVal).toUpperCase();
+      if (a.indexOf('BLACK') !== -1) return '#212121';
+      if (a.indexOf('RED') !== -1) return '#d32f2f';
+      if (a.indexOf('YELLOW') !== -1) return '#fbc02d';
+      if (a.indexOf('GREEN') !== -1) return '#2e7d32';
+      if (a.indexOf('BLUE') !== -1) return '#1976d2';
+      return '#94a3b8';
+    }
+
+    function showSelectionList(items, isLive) {
       const container = document.getElementById('itemsContainer');
       const multiTitle = document.getElementById('multiTitle');
       container.innerHTML = '';
-      multiTitle.innerText = 'Found ' + items.length + ' matching parts (Tap to view):';
 
-      items.forEach(function(item) {
+      const shown = items.slice(0, MAX_LIST_RESULTS);
+      if (items.length > MAX_LIST_RESULTS) {
+        multiTitle.innerText = 'Showing first ' + MAX_LIST_RESULTS + ' of ' + items.length + ' matches (aur type karke narrow karein):';
+      } else {
+        multiTitle.innerText = 'Found ' + items.length + ' matching part' + (items.length > 1 ? 's' : '') + ' (Tap to view):';
+      }
+
+      shown.forEach(function(item) {
         const div = document.createElement('div');
         div.className = 'item-btn';
-        div.innerHTML =
-          "<div class='item-code'>" + item.sapCode + ' (' + item.project + ')</div>' +
-          "<div class='item-name'>" + item.partName + '</div>' +
-          "<div class='item-loc'>📍 Rack: " + item.location + '</div>';
+
+        const top = document.createElement('div');
+        top.className = 'item-top';
+
+        const codeEl = document.createElement('div');
+        codeEl.className = 'item-code';
+        codeEl.innerText = valOrDash(item.sapCode) + ' (' + valOrDash(item.project) + ')';
+
+        const dotEl = document.createElement('span');
+        dotEl.className = 'item-alert-dot';
+        dotEl.style.background = getAlertDotColor(item.alert);
+
+        top.appendChild(codeEl);
+        top.appendChild(dotEl);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'item-name';
+        nameEl.innerText = valOrDash(item.partName);
+
+        const locEl = document.createElement('div');
+        locEl.className = 'item-loc';
+        locEl.innerText = '📍 Rack: ' + valOrDash(item.location);
+
+        div.appendChild(top);
+        div.appendChild(nameEl);
+        div.appendChild(locEl);
         div.onclick = function() { displayPartDetails(item); };
         container.appendChild(div);
       });
 
       document.getElementById('multiList').style.display = 'block';
+      if (!isLive) {
+        document.getElementById('multiList').scrollIntoView({ behavior: 'smooth' });
+      }
     }
 
     function displayPartDetails(data) {
       currentActivePart = data;
-      saveRecentSearch(data.sapCode);
+      const sapCode = valOrDash(data.sapCode);
+      saveRecentSearch(sapCode);
 
       const alertBanner = document.getElementById('resAlertBanner');
-      const alertVal = (data.alert || '').toUpperCase();
+      const alertVal = norm(data.alert).toUpperCase();
       alertBanner.className = 'alert-banner';
 
-      if (alertVal.includes('BLACK')) {
+      if (alertVal.indexOf('BLACK') !== -1) {
         alertBanner.classList.add('alert-black');
         alertBanner.innerText = '🚨 CRITICAL SHORTAGE (BLACK)';
-      } else if (alertVal.includes('RED')) {
+      } else if (alertVal.indexOf('RED') !== -1) {
         alertBanner.classList.add('alert-red');
         alertBanner.innerText = '⚠️ CRITICAL ALERT (RED)';
-      } else if (alertVal.includes('YELLOW')) {
+      } else if (alertVal.indexOf('YELLOW') !== -1) {
         alertBanner.classList.add('alert-yellow');
         alertBanner.innerText = '⚠️ CAUTION (YELLOW)';
-      } else if (alertVal.includes('GREEN')) {
+      } else if (alertVal.indexOf('GREEN') !== -1) {
         alertBanner.classList.add('alert-green');
         alertBanner.innerText = '✅ NORMAL (GREEN)';
-      } else if (alertVal.includes('BLUE')) {
+      } else if (alertVal.indexOf('BLUE') !== -1) {
         alertBanner.classList.add('alert-blue');
         alertBanner.innerText = 'ℹ️ SAFE (BLUE)';
       } else {
@@ -371,21 +751,22 @@
         alertBanner.innerText = 'STATUS: ' + (alertVal || 'NORMAL');
       }
 
-      document.getElementById('resLocation').innerText = data.location;
-      document.getElementById('resProject').innerText = '🚗 Project: ' + data.project;
-      document.getElementById('resCategory').innerText = '📦 Cat: ' + data.category;
-      document.getElementById('resUom').innerText = '📏 UOM: ' + data.uom;
-      document.getElementById('resCode').innerText = data.sapCode;
-      document.getElementById('resName').innerText = data.partName;
-      document.getElementById('resVendor').innerText = data.vendor;
-      document.getElementById('resFollowup').innerText = data.followup;
+      document.getElementById('resLocation').innerText = valOrDash(data.location);
+      document.getElementById('resProject').innerText = '🚗 Project: ' + valOrDash(data.project);
+      document.getElementById('resCategory').innerText = '📦 Cat: ' + valOrDash(data.category);
+      document.getElementById('resUom').innerText = '📏 UOM: ' + valOrDash(data.uom);
+      document.getElementById('resCode').innerText = sapCode;
+      document.getElementById('resName').innerText = valOrDash(data.partName);
+      document.getElementById('resVendor').innerText = valOrDash(data.vendor);
+      document.getElementById('resFollowup').innerText = valOrDash(data.followup);
 
       const pairContainer = document.getElementById('pairContainer');
       const pairChips = document.getElementById('pairChips');
       pairChips.innerHTML = '';
 
-      if (data.pairParts && data.pairParts !== '-' && data.pairParts.trim() !== '') {
-        const partsArray = data.pairParts.split(',');
+      const rawPair = data.pairParts ? String(data.pairParts).trim() : '';
+      if (rawPair && rawPair !== '-') {
+        const partsArray = rawPair.split(',');
         partsArray.forEach(function(p) {
           const pTrim = p.trim();
           if (pTrim) {
@@ -402,14 +783,17 @@
         pairContainer.style.display = 'none';
       }
 
+      document.getElementById('reportSuccessMsg').style.display = 'none';
       document.getElementById('multiList').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'none';
       document.getElementById('result').style.display = 'block';
       document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
     }
 
     function copyCode() {
       if (!currentActivePart) return;
-      navigator.clipboard.writeText(currentActivePart.sapCode).then(function() {
+      const code = valOrDash(currentActivePart.sapCode);
+      navigator.clipboard.writeText(code).then(function() {
         const btn = document.getElementById('btnCopy');
         btn.innerText = 'Copied!';
         setTimeout(function() { btn.innerText = 'Copy'; }, 1200);
@@ -419,7 +803,7 @@
     function openReportModal() {
       if (!currentActivePart) return;
       document.getElementById('modalPartInfo').innerText =
-        'Part: ' + currentActivePart.sapCode + ' - ' + currentActivePart.partName + ' (Rack: ' + currentActivePart.location + ')';
+        'Part: ' + valOrDash(currentActivePart.sapCode) + ' - ' + valOrDash(currentActivePart.partName) + ' (Rack: ' + valOrDash(currentActivePart.location) + ')';
       document.getElementById('inpRemarks').value = '';
       document.getElementById('reportModal').style.display = 'flex';
     }
@@ -430,15 +814,20 @@
 
     function submitIssue() {
       if (!currentActivePart) return;
+      if (!navigator.onLine) {
+        alert('Internet band hai! 5S issue report submit karne ke liye internet chalu karein.');
+        return;
+      }
+
       const btn = document.getElementById('btnSubmitReport');
       btn.innerText = 'Submitting...';
       btn.disabled = true;
 
       const payload = {
         action: 'reportIssue',
-        sapCode: currentActivePart.sapCode,
-        partName: currentActivePart.partName,
-        location: currentActivePart.location,
+        sapCode: valOrDash(currentActivePart.sapCode),
+        partName: valOrDash(currentActivePart.partName),
+        location: valOrDash(currentActivePart.location),
         issueType: document.querySelector('input[name="issueReason"]:checked').value,
         remarks: document.getElementById('inpRemarks').value.trim(),
         reportedBy: document.getElementById('inpReporterName').value.trim()
@@ -449,7 +838,8 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       })
-        .then(function(res) { return res.json(); })
+        .then(function(res) { return res.text(); })
+        .then(parseApiJson)
         .then(function(res) {
           btn.innerText = '📤 Submit Report';
           btn.disabled = false;
